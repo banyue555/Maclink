@@ -2,11 +2,15 @@
 
 [English](./README.md) | **简体中文**
 
+> **⚠️ 当前状态：开发中（Phase 1）**
+>
+> Windows Tauri 2 客户端（`win-client/`）与本地 Mock Host（`mock-host/`）的闭环已基本完成。Phase 2（macOS Swift Host）待后续启动，目前暂不能直接连接真实 Mac 使用。
+
 MacLink 是一个软件 KVM：把 Windows 笔记本变成 Mac mini / MacBook 的显示器、键盘和鼠标。按一个热键即可在 Windows 与 macOS 之间切换，不需要 KVM 盒子、采集卡或云端中继。
 
 - 官网：https://maclink.xyz （Pre-launch）
 - Windows 本机项目目录：`D:\Projects\MacLink`
-- 代码同步：本地目录 + 私有 GitHub 仓库 [banyue555/Maclink](https://github.com/banyue555/Maclink)
+- 代码同步：本地目录 + 公开 GitHub 仓库 [banyue555/Maclink](https://github.com/banyue555/Maclink)
 
 ## 架构概览
 
