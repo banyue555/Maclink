@@ -79,7 +79,7 @@ export const api = {
   normalizeHostAddr: (input: string) => invoke<HostAddr>("normalize_host_addr", { input }),
   validatePairCode: (code: string) => invoke<void>("validate_pair_code", { code }),
   reconnectDelay: (attempt: number, elapsedMs: number) =>
-    invoke<number | null>("reconnect_delay", { attempt, elapsedMs }),
+    invoke<number | null>("reconnect_delay", { attempt: Math.max(0, Math.trunc(attempt)), elapsedMs: Math.max(0, Math.round(elapsedMs)) }),
   verifyDtlsFingerprint: (sdp: string, expected: string) =>
     invoke<void>("verify_dtls_fingerprint", { sdp, expected }),
   fingerprintsMatch: (a: string, b: string) => invoke<boolean>("fingerprints_match", { a, b }),

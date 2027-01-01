@@ -677,7 +677,7 @@ export class Session {
     try {
       for (;;) {
         this.guard(run);
-        const elapsed = performance.now() - t0;
+        const elapsed = Math.max(0, Math.round(performance.now() - t0));
         const delay = await api.reconnectDelay(attempt, elapsed);
         if (delay === null) {
           await this.send({ kind: "ReconnectTimeout" });

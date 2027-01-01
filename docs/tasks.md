@@ -50,25 +50,25 @@
   - 交付物：三条 DataChannel；解析 `input` 二进制并打日志，回 `input_echo`；剪贴板原样回传
   - 验收：发送一条 key、mouse_move、mouse_button、scroll 后日志字段与协议一致；文本和 PNG 剪贴板往返内容与哈希一致；相同哈希不循环
 
-- [ ] **M1-05** Tauri 2 客户端壳与连接界面
+- [x] **M1-05** Tauri 2 客户端壳与连接界面
   - 模块/路径：`win-client/`
   - 前置阅读：`docs/prd.md`、`docs/protocol.md` 第 2–4 节
   - 交付物：Tauri 2 窗口；可输入 `IP:port` 和 6 位配对码；显示连接状态
   - 验收：Windows 上能启动；能连到本机 Mock Host；状态文字对应用户可理解的状态机名称
 
-- [ ] **M1-06** 客户端发现
+- [x] **M1-06** 客户端发现
   - 模块/路径：`win-client/`
   - 前置阅读：`docs/protocol.md` 第 2 节
   - 交付物：浏览 `_maclink._tcp.local`，并保留手动 IP 入口
   - 验收：mDNS 可用时列出 Mock Host；mDNS 不可用时手动 `IP:port` 仍能连接
 
-- [ ] **M1-07** 客户端配对、信令与画面
+- [x] **M1-07** 客户端配对、信令与画面
   - 模块/路径：`win-client/`
   - 前置阅读：`docs/protocol.md` 第 4–8、12 节
   - 交付物：`hello`、配对、SDP/ICE、指纹核对、全屏或窗口内播放测试画面
   - 验收：正确配对后看到 Mock Host 测试画面；错误配对码不能进入画面；指纹不一致时断开并提示
 
-- [ ] **M1-08** FPS 与延迟叠加
+- [x] **M1-08** FPS 与延迟叠加
   - 模块/路径：`win-client/`
   - 前置阅读：`docs/prd.md` 第 3.1 节、`docs/protocol.md` 第 10.2 节
   - 交付物：画面角落显示 FPS 和基于 `ping`/`pong` 的延迟 ms
@@ -86,13 +86,13 @@
   - 交付物：`WH_KEYBOARD_LL`；`Ctrl+Alt+Space` 切换 Mac 模式；`Ctrl+Alt+Esc` 紧急释放
   - 验收：Mac 模式下 `Alt+Tab`、`Win` 不触发 Windows；`Ctrl+Alt+Space` 能退出并回到之前的 Windows 焦点；`Ctrl+Alt+Esc` 释放钩子并退出全屏后，Windows 快捷键恢复。钩子回调中无阻塞操作
 
-- [ ] **M1-11** 客户端剪贴板
+- [x] **M1-11** 客户端剪贴板
   - 模块/路径：`win-client/`
   - 前置阅读：`docs/protocol.md` 第 11 节
   - 交付物：`AddClipboardFormatListener`；文本与 PNG 经 `clipboard` 发送并接收回传
   - 验收：复制文本后 Mock Host 回传一致；PNG 往返一致；不会因回传再次发送形成循环
 
-- [ ] **M1-12** 状态机与重连
+- [x] **M1-12** 状态机与重连
   - 模块/路径：`win-client/`、`mock-host/`
   - 前置阅读：`docs/protocol.md` 第 12 节
   - 交付物：实现 `Idle -> Discovering -> Pairing -> Signaling -> Connected -> Reconnecting -> Disconnected`
@@ -104,11 +104,25 @@
   - 交付物：逐条对照 PRD Phase 1 验收标准的结果记录
   - 验收：9 条标准均有通过或失败说明；失败项不得标为完成
 
-### 当前已核实进度记录（2027-01-01，北京时间）
+### 当前已核实进度记录（2027-01-01 18:55，北京时间）
 
 - **Phase 0（M0-01～M0-02）**：已完成并核实。
-- **Mock Host（M1-01～M1-04）**：已合并至 `main`，在 `mock-host/` 下实测 `npm.cmd install`、`npm.cmd run build`、`npm.cmd test`（**13/13 PASS**，含 Chromium 实测解码 2560×1600 动态 H.264 测试画面、三条 DataChannel、键鼠回显、文本/PNG 剪贴板往返防循环、mDNS 及降级手动连接）。
-- **Windows Tauri 2 Client（M1-05～M1-12）**：代码已合并至 `main`，在 `win-client/` 下实测 `pnpm install`、`pnpm typecheck`、`pnpm build`、`cargo check`（0 warning / 0 error）、`cargo test`（**63/63 PASS**）。因尚未在桌面端进行人工交互联调（Tauri 窗口实机连接 Mock Host、`WH_KEYBOARD_LL` 实体按键接管与 `Ctrl+Alt+Space` / `Ctrl+Alt+Esc` 实测、系统剪贴板联调与断线重连），M1-05～M1-13 暂保持 `[ ]`，待桌面联调逐条验收后勾选。
+- **Mock Host（M1-01～M1-04）**：已合并至 `main`，`npm.cmd run build` 与 `npm.cmd test`（**13/13 PASS**）通过。
+- **Windows Tauri 2 Client 桌面实机验收（AuroraX，2027-01-01 18:48–18:55 北京时间）**：
+  - **已通过并勾选**：**M1-05、M1-06、M1-07、M1-08、M1-11、M1-12**。
+  - **实测发现并已修复 Bug**：断线重连循环中 `win-client/src/session.ts` 与 `win-client/src/bridge.ts` 将 `performance.now() - t0` 浮点数直接传给 Rust `u64` 命令 `reconnect_delay`，导致第 1 次重连失败后抛出 `invalid type: floating point, expected u64` 并中止重试。已改为 `Math.max(0, Math.round(...))`，重跑 `pnpm typecheck`、`pnpm build`、`cargo check`（0 warning）与 `cargo test`（**63/63 PASS**）并实机复测通过。
+  - **PRD 第 6 节 Phase 1 9 条验收标准实测对照**：
+    1. **启动 Mock Host 与 Tauri 客户端**：**通过**（`mock-host` 监听 `47820`，Tauri 2 窗口正常启动并显示状态机徽标）。
+    2. **手动 `IP:port` 与 mDNS 发现**：**通过**（mDNS 自动发现 `MacLink AuroraX - 172.18.0.1:47820`；手动 `127.0.0.1:47820` 连接正常）。
+    3. **错误/正确配对码、WebRTC 与 2560×1600 画面**：**通过**（错误码 `999999` 被拒绝并提示 `bad_code`；正确码 `042681` 通过 DTLS 指纹校验，三条 DataChannel 打开，`<video>` 实测解码 `2560×1600` 动态测试画面，帧数 `98 -> 202`，仅 1 丢帧；指纹不一致断开分支由 `cargo test` 单元测试覆盖）。
+    4. **FPS 与延迟叠加**：**通过**（左上角实时显示并持续更新：T1 `FPS 44 / Ping 63.1 ms` → T2 `FPS 42 / Ping 3.7 ms`，分辨率标签 `2560x1600 2560x1600@60 H264 25 Mbps`）。
+    5. **Mac 模式键鼠事件记录（M1-09）**：**部分通过（待实体键盘复核）**（`mouse_move`、`mouse_button`、`scroll` 均已实机送达 Mock Host 并按协议 v1 解码回显 `input_echo`，`Ctrl+Alt+Space` / `Ctrl+Alt+Esc` 未作为普通键发送；因 `hook.rs` 按安全设计忽略带 `LLKHF_INJECTED` 标志的软件注入按键，物理键盘敲击经 `WH_KEYBOARD_LL` 发送至 Host 待 Harvey 回到电脑前亲手按键复核，按键映射与编码逻辑已由 `cargo test` 覆盖）。
+    6. **`Ctrl+Alt+Space` 切换窗口/全屏 Mac 模式（M1-10）**：**部分通过（待实体 `Alt+Tab`/`Win` 复核）**（实机按 `Ctrl+Alt+Space` 在窗口 `1180×760` 与全屏 Mac 模式 `1707×1067` 之间正常往返切换，日志核实 `WH_KEYBOARD_LL` 钩子安装/释放及 `mac_mode=true/false`；物理键盘按下 `Alt+Tab` / `Win` 不触发 Windows 待 Harvey 实机敲击复核）。
+    7. **`Ctrl+Alt+Esc` 紧急释放（M1-10）**：**通过**（实机触发后立刻释放键盘钩子、退出全屏恢复窗口、提示 `Emergency release (Ctrl+Alt+Esc): keyboard hook released.` 并通知 Host `mac_mode=false`）。
+    8. **文本与 PNG 剪贴板往返防循环（M1-11）**：**通过**（系统剪贴板文本 `MacLink-Phase1-Verify-Text-20270101` 与 64×64 PNG 338 B 均触发 `AddClipboardFormatListener` 发送至 Mock Host 并收到回传，SHA-256 防循环均拦截为 `clipboard from Host: dropped`，无循环刷屏）。
+    9. **断线重连与超时断开（M1-12）**：**通过**（修复上述 Bug 后复测：停掉 Mock Host 立刻释放钩子并进入 `Reconnecting`，按 0/1/2/4/5 s 退避重试；时限内重启 Mock Host 于 4 s 自动恢复 `Connected`；不重启则在约 26–30 s 超时进入 `Disconnected` 并给出可读提示 `Lost connection to the Host and could not reconnect within 30 seconds.`）。
+  - **暂保持 `[ ]` 的项**：`M1-09`、`M1-10`、`M1-13`（仅差 Harvey 回到电脑前用实体键盘在 Mac 模式下敲几下字母键、`Win`、`Alt+Tab` 做最后确认）。
+
 ## Phase 2：macOS Swift Host
 
 需要 Mac mini 或 MacBook（macOS 14+）。没有真机时不要把本阶段标为完成。
