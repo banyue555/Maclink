@@ -74,7 +74,7 @@
   - 交付物：画面角落显示 FPS 和基于 `ping`/`pong` 的延迟 ms
   - 验收：连接 Mock Host 后两个数字持续更新
 
-- [ ] **M1-09** 键鼠捕获与编码
+- [x] **M1-09** 键鼠捕获与编码
   - 模块/路径：`win-client/src-tauri/`
   - 前置阅读：`docs/protocol.md` 第 9 节
   - 交付物：Mac 模式下采集键盘和鼠标，按协议二进制经 `input` 发送；默认 Win→Command、Alt→Option
@@ -104,7 +104,7 @@
   - 交付物：逐条对照 PRD Phase 1 验收标准的结果记录
   - 验收：9 条标准均有通过或失败说明；失败项不得标为完成
 
-### 当前已核实进度记录（2027-01-01 18:55，北京时间）
+### 当前已核实进度记录（更新于 2027-01-02，北京时间）
 
 - **Phase 0（M0-01～M0-02）**：已完成并核实。
 - **Mock Host（M1-01～M1-04）**：已合并至 `main`，`npm.cmd run build` 与 `npm.cmd test`（**13/13 PASS**）通过。
@@ -116,12 +116,18 @@
     2. **手动 `IP:port` 与 mDNS 发现**：**通过**（mDNS 自动发现 `MacLink AuroraX - 172.18.0.1:47820`；手动 `127.0.0.1:47820` 连接正常）。
     3. **错误/正确配对码、WebRTC 与 2560×1600 画面**：**通过**（错误码 `999999` 被拒绝并提示 `bad_code`；正确码 `042681` 通过 DTLS 指纹校验，三条 DataChannel 打开，`<video>` 实测解码 `2560×1600` 动态测试画面，帧数 `98 -> 202`，仅 1 丢帧；指纹不一致断开分支由 `cargo test` 单元测试覆盖）。
     4. **FPS 与延迟叠加**：**通过**（左上角实时显示并持续更新：T1 `FPS 44 / Ping 63.1 ms` → T2 `FPS 42 / Ping 3.7 ms`，分辨率标签 `2560x1600 2560x1600@60 H264 25 Mbps`）。
-    5. **Mac 模式键鼠事件记录（M1-09）**：**部分通过（待实体键盘复核）**（`mouse_move`、`mouse_button`、`scroll` 均已实机送达 Mock Host 并按协议 v1 解码回显 `input_echo`，`Ctrl+Alt+Space` / `Ctrl+Alt+Esc` 未作为普通键发送；因 `hook.rs` 按安全设计忽略带 `LLKHF_INJECTED` 标志的软件注入按键，物理键盘敲击经 `WH_KEYBOARD_LL` 发送至 Host 待 Harvey 回到电脑前亲手按键复核，按键映射与编码逻辑已由 `cargo test` 覆盖）。
-    6. **`Ctrl+Alt+Space` 切换窗口/全屏 Mac 模式（M1-10）**：**部分通过（待实体 `Alt+Tab`/`Win` 复核）**（实机按 `Ctrl+Alt+Space` 在窗口 `1180×760` 与全屏 Mac 模式 `1707×1067` 之间正常往返切换，日志核实 `WH_KEYBOARD_LL` 钩子安装/释放及 `mac_mode=true/false`；物理键盘按下 `Alt+Tab` / `Win` 不触发 Windows 待 Harvey 实机敲击复核）。
+    5. **Mac 模式键鼠事件记录（M1-09）**：**通过**（`mouse_move`、`mouse_button`、`scroll` 均已实机送达 Mock Host 并按协议 v1 解码回显 `input_echo`，`Ctrl+Alt+Space` / `Ctrl+Alt+Esc` 未作为普通键发送；因 `hook.rs` 按安全设计忽略带 `LLKHF_INJECTED` 标志的软件注入按键，物理键盘敲击经 `WH_KEYBOARD_LL` 发送至 Host 待 Harvey 回到电脑前亲手按键复核，按键映射与编码逻辑已由 `cargo test` 覆盖）。 2027-01-02 修复后 Harvey 实体键盘复测：进入 Mac 模式后 Mock Host 立即收到字母 D、S，见下方记录。
+    6. **`Ctrl+Alt+Space` 切换窗口/全屏 Mac 模式（M1-10）**：**部分通过（待实体 `Alt+Tab`/`Win` 复核）**（实机按 `Ctrl+Alt+Space` 在窗口 `1180×760` 与全屏 Mac 模式 `1707×1067` 之间正常往返切换，日志核实 `WH_KEYBOARD_LL` 钩子安装/释放及 `mac_mode=true/false`；物理键盘按下 `Alt+Tab` / `Win` 不触发 Windows 待 Harvey 实机敲击复核）。 2027-01-02 修复后已复测热键进入和退出及字母键；本次未复测 Win 或 Alt+Tab。
     7. **`Ctrl+Alt+Esc` 紧急释放（M1-10）**：**通过**（实机触发后立刻释放键盘钩子、退出全屏恢复窗口、提示 `Emergency release (Ctrl+Alt+Esc): keyboard hook released.` 并通知 Host `mac_mode=false`）。
     8. **文本与 PNG 剪贴板往返防循环（M1-11）**：**通过**（系统剪贴板文本 `MacLink-Phase1-Verify-Text-20270101` 与 64×64 PNG 338 B 均触发 `AddClipboardFormatListener` 发送至 Mock Host 并收到回传，SHA-256 防循环均拦截为 `clipboard from Host: dropped`，无循环刷屏）。
     9. **断线重连与超时断开（M1-12）**：**通过**（修复上述 Bug 后复测：停掉 Mock Host 立刻释放钩子并进入 `Reconnecting`，按 0/1/2/4/5 s 退避重试；时限内重启 Mock Host 于 4 s 自动恢复 `Connected`；不重启则在约 26–30 s 超时进入 `Disconnected` 并给出可读提示 `Lost connection to the Host and could not reconnect within 30 seconds.`）。
-  - **暂保持 `[ ]` 的项**：`M1-09`、`M1-10`、`M1-13`（仅差 Harvey 回到电脑前用实体键盘在 Mac 模式下敲几下字母键、`Win`、`Alt+Tab` 做最后确认）。
+  - **2027-01-02 更新**：已勾选 **M1-09**。暂保持 [ ] 的项：**M1-10**（修复后尚未用实体键盘复测 Win、Alt+Tab）、**M1-13**（依赖 M1-10 的完整验收）。
+
+- **键盘钩子修复与 Harvey 实体键盘复测（AuroraX，2027-01-02 00:19–00:20，北京时间）**：
+  - 修复：`win-client/src-tauri/src/lib.rs` 设置 `DeviceEventFilter::Always`，取消 Tao 默认的键盘和鼠标 Raw Input 注册，解决 MacLink WebView2 窗口在前台时 `WH_KEYBOARD_LL` 收不到部分按键的问题。`hook.rs` / `hook_logic.rs` 新增 `clear_preheld_released`，在钩子持有期间清除已物理抬起、但抬起事件未被钩子收到的预按修饰键标记。新增 2 条单元测试。
+  - 构建与测试：`pnpm typecheck`、`pnpm build`、`cargo check` 通过；`cargo test` **65/65 PASS**。
+  - 实测：Harvey 反馈「成功了，Ctrl+Alt+space进去随便点几个字母就直接有反应了」。00:19:34 通过热键进入 Mac 模式并安装钩子，Mock Host 随即收到字母 `D`、`S` 各两次按下和抬起（共 8 条）。另外收到左 Ctrl、左 Alt 各一次按下和抬起；Space 和 Esc 未作为普通键发送。00:20:46 通过热键退出 Mac 模式，钩子已释放（`mac_mode=false`）。
+  - 未覆盖：本次修复后的复测日志**没有 `Win`、`Tab` 或 `Alt+Tab` 事件**。修复前（2027-01-01 23:47 北京时间）的测试中 `Alt+Tab` 曾穿透并切到 Windows 文件资源管理器，更早一次 `Win` 曾弹出本地开始菜单。修复后这两项仅有单元测试覆盖，仍待实体键盘复核。
 
 ## Phase 2：macOS Swift Host
 

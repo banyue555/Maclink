@@ -25,7 +25,8 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, GetMessageW, PeekMessageW, PostThreadMessageW, SetWindowsHookExW,
+    CallNextHookEx, GetMessageW, KillTimer, PeekMessageW, PostThreadMessageW, SetTimer,
+    SetWindowsHookExW,
     UnhookWindowsHookEx, KBDLLHOOKSTRUCT, LLKHF_EXTENDED, LLKHF_INJECTED, LLKHF_LOWER_IL_INJECTED,
     MSG, PM_NOREMOVE, WH_KEYBOARD_LL, WM_APP, WM_HOTKEY, WM_KEYDOWN, WM_KEYUP, WM_QUIT,
     WM_SYSKEYDOWN, WM_SYSKEYUP,
@@ -39,6 +40,9 @@ const WM_APP_INSTALL: u32 = WM_APP + 1;
 const WM_APP_UNHOOK: u32 = WM_APP + 2;
 const HOTKEY_TOGGLE: i32 = 1;
 const HOTKEY_EMERGENCY: i32 = 2;
+const PREHELD_TIMER: usize = 1;
+const PREHELD_POLL_MS: u32 = 30;
+const WM_TIMER: u32 = 0x0113;
 
 #[derive(Debug)]
 pub enum HookMsg {
@@ -80,6 +84,19 @@ unsafe extern "system" fn ll_keyboard_proc(code: i32, wparam: WPARAM, lparam: LP
         down,
     };
     let injected = kb.flags & (LLKHF_INJECTED | LLKHF_LOWER_IL_INJECTED) != 0;
+    // A pre-held modifier key-up can be missed if callbacks were skipped. If that
+    // modifier is already up, forget the marker so the next press is a normal key.
+    // Keep the marker when this event is that modifier key-up, so Windows still
+    // sees the release of a modifier it already knows is down.
+    let mut still_down = held_modifiers();
+    if !down && WATCHED_MODIFIERS.contains(&raw.vk) && !still_down.contains(&raw.vk) {
+        still_down.push(raw.vk);
+    }
+    LOGIC.with(|l| {
+        if let Ok(mut logic) = l.try_borrow_mut() {
+            logic.clear_preheld_released(&still_down);
+        }
+    });
     let decision = LOGIC.with(|l| match l.try_borrow_mut() {
         Ok(mut l) => l.process(raw, injected),
         Err(_) => crate::hook_logic::HookDecision { swallow: false, action: None },
@@ -131,11 +148,13 @@ unsafe fn install_hook() {
     }
     HOOK.store(h, Ordering::SeqCst);
     ACTIVE.store(true, Ordering::SeqCst);
+    SetTimer(null_mut(), PREHELD_TIMER, PREHELD_POLL_MS, None);
     log::info!("keyboard hook installed");
 }
 
 unsafe fn uninstall_hook() {
     ACTIVE.store(false, Ordering::SeqCst);
+    KillTimer(null_mut(), PREHELD_TIMER);
     let h = HOOK.swap(null_mut(), Ordering::SeqCst);
     if !h.is_null() {
         UnhookWindowsHookEx(h);
@@ -191,6 +210,12 @@ impl HookControl {
                             };
                             if let (Some(a), Some(tx)) = (action, TX.get()) {
                                 let _ = tx.send(HookMsg::Action(a));
+                            }
+                        }
+                        WM_TIMER => {
+                            if ACTIVE.load(Ordering::SeqCst) {
+                                let down = held_modifiers();
+                                LOGIC.with(|l| l.borrow_mut().clear_preheld_released(&down));
                             }
                         }
                         WM_APP_INSTALL => install_hook(),

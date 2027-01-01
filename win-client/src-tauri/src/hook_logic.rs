@@ -62,6 +62,19 @@ impl HookLogic {
         }
     }
 
+    /// Clear pre-held modifiers that are no longer physically down.
+    /// Their key-up can be missed if the low-level hook callback is skipped, and a
+    /// stale marker would then drop the next real press and pass its key-up to Windows.
+    pub fn clear_preheld_released(&mut self, still_down: &[u16]) {
+        for vk in WATCHED_MODIFIERS {
+            let i = vk as usize;
+            if self.preheld[i] && !still_down.contains(&vk) {
+                self.preheld[i] = false;
+                self.held[i] = false;
+            }
+        }
+    }
+
     fn ctrl(&self) -> bool {
         self.held[VK_LCONTROL as usize] || self.held[VK_RCONTROL as usize]
     }
@@ -189,6 +202,40 @@ mod tests {
         // a fresh press afterwards is a normal forwarded key again
         let d = h.process(ev(VK_LMENU, true), false);
         assert!(matches!(d.action, Some(HookAction::Key(_))));
+    }
+
+    #[test]
+    fn stale_preheld_alt_does_not_drop_a_later_alt_press() {
+        let mut h = HookLogic::new();
+        h.reset_with_held(&[VK_LCONTROL, VK_LMENU]);
+        // Alt was released while the hook callback was not invoked, so its key-up never arrived.
+        h.clear_preheld_released(&[VK_LCONTROL]);
+        let d = h.process(ev(VK_LMENU, true), false);
+        assert!(d.swallow, "later Alt down must be swallowed");
+        assert!(matches!(d.action, Some(HookAction::Key(_))), "later Alt down must be forwarded");
+        let d = h.process(ev(VK_LMENU, false), false);
+        assert!(d.swallow, "later Alt up must be swallowed so Windows does not see it");
+        assert!(matches!(d.action, Some(HookAction::Key(_))));
+        // Ctrl is still physically down, so its release stays visible to Windows.
+        let d = h.process(ev(VK_LCONTROL, false), false);
+        assert_eq!(d, PASS);
+    }
+
+    #[test]
+    fn alt_tab_after_missed_alt_release_is_swallowed_and_forwarded() {
+        let mut h = HookLogic::new();
+        h.reset_with_held(&[VK_LMENU]);
+        h.clear_preheld_released(&[]);
+        let alt = h.process(ev(VK_LMENU, true), false);
+        assert!(alt.swallow);
+        assert!(matches!(alt.action, Some(HookAction::Key(_))));
+        let tab = h.process(ev(0x09, true), false);
+        assert!(tab.swallow);
+        assert_eq!(tab.action, Some(HookAction::Key(ev(0x09, true))));
+        let tab_up = h.process(ev(0x09, false), false);
+        assert!(tab_up.swallow);
+        let alt_up = h.process(ev(VK_LMENU, false), false);
+        assert!(alt_up.swallow, "Alt up after a fresh press must not reach Windows");
     }
 
     #[test]

@@ -207,6 +207,11 @@ mod app {
         .try_init();
 
         tauri::Builder::default()
+            // Tao registers keyboard Raw Input by default. While this WebView2 window is
+            // focused, that registration can stop WH_KEYBOARD_LL callbacks from being
+            // delivered, so Mac Mode misses keys and Alt+Tab / Win leak to Windows.
+            // Always maps to RIDEV_REMOVE and keeps the low-level hook receiving keys.
+            .device_event_filter(tauri::DeviceEventFilter::Always)
             .setup(|app| {
                 let handle = app.handle().clone();
                 let (tx, rx) = channel();
