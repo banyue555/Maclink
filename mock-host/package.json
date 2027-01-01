@@ -1,0 +1,27 @@
+{
+  "name": "maclink-mock-host",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/src/main.js",
+    "test": "npm run build && node --test dist/test/*.test.js"
+  },
+  "dependencies": {
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "multicast-dns": "^7.2.5",
+    "werift": "^0.29.5",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/multicast-dns": "^7.2.4",
+    "@types/node": "^24.19.5",
+    "@types/ws": "^8.18.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2"
+  }
+}
