@@ -10,13 +10,13 @@
 
 ## Phase 0：锁定仓库与文档
 
-- [ ] **M0-01** 确认文档基线
+- [x] **M0-01** 确认文档基线
   - 模块/路径：`README.md`、`docs/prd.md`、`docs/protocol.md`、`docs/tasks.md`
   - 前置阅读：上述四个文件
   - 交付物：四份文档在仓库中就位，内容互相不冲突
   - 验收：四个文件存在；协议版本均为 `proto = 1`；Phase 1 明确不依赖 Mac mini
 
-- [ ] **M0-02** 初始化本地 Git 仓库（不推送，除非 Harvey 明确要求）
+- [x] **M0-02** 初始化本地 Git 仓库（不推送，除非 Harvey 明确要求）
   - 模块/路径：仓库根目录
   - 前置阅读：`README.md`
   - 交付物：本地 git 仓库、`.gitignore`（忽略 `node_modules`、`target`、构建产物、密钥）
@@ -26,25 +26,25 @@
 
 本阶段全部可在 Windows 完成。
 
-- [ ] **M1-01** 建立目录骨架
+- [x] **M1-01** 建立目录骨架
   - 模块/路径：`mock-host/`、`win-client/`
   - 前置阅读：`README.md`、`docs/tasks.md`
   - 交付物：两个子项目的空骨架和各自 README 运行说明
   - 验收：目录存在；说明里写清安装与启动命令
 
-- [ ] **M1-02** Mock Host 信令与配对
+- [x] **M1-02** Mock Host 信令与配对
   - 模块/路径：`mock-host/`
   - 前置阅读：`docs/protocol.md` 第 3–7、13 节
   - 交付物：WebSocket 信令服务，默认端口 `47820`，路径 `/maclink/v1/signal`
   - 验收：启动日志打印地址和测试配对码；错误配对码返回 `pair_ack.ok = false`；正确配对码返回 `session_token` 与 DTLS 指纹；未知版本返回 `unsupported_version`
 
-- [ ] **M1-03** Mock Host 测试画面
+- [x] **M1-03** Mock Host 测试画面
   - 模块/路径：`mock-host/`
   - 前置阅读：`docs/protocol.md` 第 5、8、13 节
   - 交付物：配对后发出 `sdp_offer`，推送 2560×1600 H.264 测试图案，画面含帧计数或时间戳
   - 验收：用符合协议的客户端或测试页能看到持续更新的测试画面
 
-- [ ] **M1-04** Mock Host 输入回显与剪贴板往返
+- [x] **M1-04** Mock Host 输入回显与剪贴板往返
   - 模块/路径：`mock-host/`
   - 前置阅读：`docs/protocol.md` 第 8–11、13 节
   - 交付物：三条 DataChannel；解析 `input` 二进制并打日志，回 `input_echo`；剪贴板原样回传
@@ -103,6 +103,15 @@
   - 前置阅读：`docs/prd.md` 第 6 节 Phase 1
   - 交付物：逐条对照 PRD Phase 1 验收标准的结果记录
   - 验收：9 条标准均有通过或失败说明；失败项不得标为完成
+
+### 当前已核实进度记录（2027-01-01，北京时间）
+
+- **Phase 0（M0-01～M0-02）**：已完成并核实。
+- **Mock Host（M1-01～M1-04）**：已合并至 main，在 mock-host/ 下实测 
+pm.cmd install、
+pm.cmd run build、
+pm.cmd test（**13/13 PASS**，含 Chromium 实测解码 2560×1600 动态 H.264 测试画面、三条 DataChannel、键鼠回显、文本/PNG 剪贴板往返防循环、mDNS 及降级手动连接）。
+- **Windows Tauri 2 Client（M1-05～M1-12）**：代码已合并至 main，在 win-client/ 下实测 pnpm install、pnpm typecheck、pnpm build、cargo check（0 warning / 0 error）、cargo test（**63/63 PASS**）。因尚未在桌面端进行人工交互联调（Tauri 窗口实机连接 Mock Host、WH_KEYBOARD_LL 实体按键接管与 Ctrl+Alt+Space / Ctrl+Alt+Esc 实测、系统剪贴板联调与断线重连），M1-05～M1-13 暂保持 [ ]，待桌面联调逐条验收后勾选。
 
 ## Phase 2：macOS Swift Host
 
