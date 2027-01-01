@@ -107,12 +107,8 @@
 ### 当前已核实进度记录（2027-01-01，北京时间）
 
 - **Phase 0（M0-01～M0-02）**：已完成并核实。
-- **Mock Host（M1-01～M1-04）**：已合并至 main，在 mock-host/ 下实测 
-pm.cmd install、
-pm.cmd run build、
-pm.cmd test（**13/13 PASS**，含 Chromium 实测解码 2560×1600 动态 H.264 测试画面、三条 DataChannel、键鼠回显、文本/PNG 剪贴板往返防循环、mDNS 及降级手动连接）。
-- **Windows Tauri 2 Client（M1-05～M1-12）**：代码已合并至 main，在 win-client/ 下实测 pnpm install、pnpm typecheck、pnpm build、cargo check（0 warning / 0 error）、cargo test（**63/63 PASS**）。因尚未在桌面端进行人工交互联调（Tauri 窗口实机连接 Mock Host、WH_KEYBOARD_LL 实体按键接管与 Ctrl+Alt+Space / Ctrl+Alt+Esc 实测、系统剪贴板联调与断线重连），M1-05～M1-13 暂保持 [ ]，待桌面联调逐条验收后勾选。
-
+- **Mock Host（M1-01～M1-04）**：已合并至 `main`，在 `mock-host/` 下实测 `npm.cmd install`、`npm.cmd run build`、`npm.cmd test`（**13/13 PASS**，含 Chromium 实测解码 2560×1600 动态 H.264 测试画面、三条 DataChannel、键鼠回显、文本/PNG 剪贴板往返防循环、mDNS 及降级手动连接）。
+- **Windows Tauri 2 Client（M1-05～M1-12）**：代码已合并至 `main`，在 `win-client/` 下实测 `pnpm install`、`pnpm typecheck`、`pnpm build`、`cargo check`（0 warning / 0 error）、`cargo test`（**63/63 PASS**）。因尚未在桌面端进行人工交互联调（Tauri 窗口实机连接 Mock Host、`WH_KEYBOARD_LL` 实体按键接管与 `Ctrl+Alt+Space` / `Ctrl+Alt+Esc` 实测、系统剪贴板联调与断线重连），M1-05～M1-13 暂保持 `[ ]`，待桌面联调逐条验收后勾选。
 ## Phase 2：macOS Swift Host
 
 需要 Mac mini 或 MacBook（macOS 14+）。没有真机时不要把本阶段标为完成。
