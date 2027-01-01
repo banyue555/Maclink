@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MacLink</title>
+  </head>
+  <body>
+    <div id="app">
+      <header id="topbar">
+        <div class="brand">MacLink <span class="sub">Windows client</span></div>
+        <div id="state-badge" class="badge state-idle" title="Connection state">Idle</div>
+      </header>
+
+      <main id="layout">
+        <section id="connect-panel">
+          <h2>Connect to a Mac Host</h2>
+
+          <label for="host-input">Host address <span class="hint">IP:port (port defaults to 47820)</span></label>
+          <input id="host-input" type="text" value="127.0.0.1:47820" spellcheck="false" autocomplete="off" />
+
+          <label for="code-input">Pairing code <span class="hint">6 digits shown on the Host</span></label>
+          <input id="code-input" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="off" />
+
+          <div class="row">
+            <button id="connect-btn" class="primary">Connect</button>
+            <button id="disconnect-btn" disabled>Disconnect</button>
+          </div>
+
+          <div id="state-detail" class="state-detail"></div>
+          <div id="error-box" class="error-box" hidden></div>
+
+          <h3>Discovered hosts <span class="hint" id="mdns-status">mDNS: starting…</span></h3>
+          <ul id="host-list" class="host-list"></ul>
+          <div class="hint">Leave the address empty and press Connect to auto-pick the first mDNS host (3 s timeout). Manual IP:port always works.</div>
+
+          <h3>Options</h3>
+          <label class="check"><input id="natural-scroll" type="checkbox" /> Natural scrolling (invert wheel)</label>
+          <label class="check"><input id="relative-mouse" type="checkbox" /> Relative mouse (pointer lock)</label>
+          <div class="hint">
+            <b>Ctrl+Alt+Space</b> toggles Mac Mode &middot; <b>Ctrl+Alt+Esc</b> emergency release
+          </div>
+
+          <h3>Log</h3>
+          <pre id="log" class="log"></pre>
+        </section>
+
+        <section id="video-panel" hidden>
+          <div id="video-wrap">
+            <video id="remote-video" autoplay playsinline muted tabindex="0"></video>
+            <div id="overlay" class="overlay">
+              <span id="ov-fps">FPS --</span>
+              <span id="ov-lat">Ping -- ms</span>
+              <span id="ov-res"></span>
+            </div>
+            <div id="echo" class="echo"></div>
+            <div id="banner" class="banner" hidden></div>
+            <div id="video-toolbar" class="video-toolbar">
+              <button id="macmode-btn" title="Ctrl+Alt+Space">Enter Mac Mode</button>
+              <button id="fullscreen-btn">Fullscreen</button>
+              <button id="video-disconnect-btn">Disconnect</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
