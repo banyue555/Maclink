@@ -104,6 +104,9 @@ export const api = {
   scroll: (pixel: boolean, natural: boolean, dx: number, dy: number) =>
     invoke<ArrayBuffer>("input_scroll", { pixel, natural, dx, dy }),
 
+  getAutostart: () => invoke<boolean>("get_autostart"),
+  setAutostart: (enabled: boolean) => invoke<boolean>("set_autostart", { enabled }),
+
   clipboardSetActive: (active: boolean) => invoke<void>("clipboard_set_active", { active }),
   clipboardReceive: (json: string) => invoke<string>("clipboard_receive", { json }),
 };

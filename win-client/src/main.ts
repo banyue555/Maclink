@@ -18,6 +18,7 @@ const els = {
   mdns: $("mdns-status"),
   natural: $<HTMLInputElement>("natural-scroll"),
   relative: $<HTMLInputElement>("relative-mouse"),
+  autostart: $<HTMLInputElement>("autostart-toggle"),
   log: $("log"),
   connectPanel: $("connect-panel"),
   videoPanel: $("video-panel"),
@@ -178,6 +179,23 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && plainFullscreen && !session.isMacMode()) els.fsBtn.click();
 });
 
+els.autostart.addEventListener("change", async () => {
+  const desired = els.autostart.checked;
+  els.autostart.disabled = true;
+  try {
+    const actual = await api.setAutostart(desired);
+    els.autostart.checked = actual;
+    log(`Windows startup launch ${actual ? "enabled" : "disabled"}`);
+  } catch (e) {
+    els.autostart.checked = !desired;
+    const msg = `Failed to update Windows startup setting: ${String(e)}`;
+    log(msg);
+    showError(msg);
+  } finally {
+    els.autostart.disabled = false;
+  }
+});
+
 async function boot() {
   overlay.start();
   capture.attach();
@@ -196,6 +214,12 @@ async function boot() {
   await on<string>("hotkey-warning", (m) => log(`warning: ${m}`));
   const info = await session.init();
   log(`MacLink client ${info.app_version} (proto ${info.proto}) on ${info.client_name}`);
+  try {
+    els.autostart.checked = await api.getAutostart();
+  } catch (e) {
+    els.autostart.disabled = true;
+    log(`autostart status unavailable: ${String(e)}`);
+  }
   try {
     await api.startDiscovery();
     els.mdns.textContent = "mDNS: browsing _maclink._tcp.local";

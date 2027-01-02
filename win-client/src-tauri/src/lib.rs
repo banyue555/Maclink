@@ -22,6 +22,8 @@ pub mod protocol;
 pub mod state;
 
 #[cfg(windows)]
+pub mod autostart;
+#[cfg(windows)]
 pub mod clipboard;
 #[cfg(windows)]
 pub mod core;
@@ -188,6 +190,18 @@ mod app {
         Response::new(core.input.lock().unwrap().scroll(unit, natural, dx, dy))
     }
 
+    // ---- autostart --------------------------------------------------------------------
+
+    #[tauri::command]
+    fn get_autostart() -> Result<bool, String> {
+        crate::autostart::is_enabled()
+    }
+
+    #[tauri::command]
+    fn set_autostart(enabled: bool) -> Result<bool, String> {
+        crate::autostart::set_enabled(enabled)
+    }
+
     // ---- clipboard --------------------------------------------------------------------
 
     #[tauri::command]
@@ -251,6 +265,8 @@ mod app {
                 input_mouse_move_rel,
                 input_mouse_button,
                 input_scroll,
+                get_autostart,
+                set_autostart,
                 clipboard_set_active,
                 clipboard_receive,
             ])
