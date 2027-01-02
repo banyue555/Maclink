@@ -2,9 +2,9 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-> **⚠️ Status: Work in Progress (Phase 1)**
+> **Status: Phase 1 complete (Work in Progress)**
 >
-> The Windows Tauri 2 client (`win-client/`) and local Mock Host (`mock-host/`) are working together (2560×1600 WebRTC test stream, pairing/DTLS verification, keyboard and mouse, clipboard, and automatic reconnection). Phase 2 (macOS Swift Host) has not started yet, so MacLink cannot connect directly to a real Mac at this time.
+> All Phase 1 tasks (M1-01–M1-13) have been verified on Windows: the Windows Tauri 2 client (`win-client/`) works with the local Mock Host (`mock-host/`), including the 2560×1600 WebRTC test stream, pairing/DTLS verification, keyboard and mouse, clipboard, and automatic reconnection. Phase 2 (macOS Swift Host, `mac-host/`) has not started yet, so MacLink cannot connect to a real Mac at this time.
 
 MacLink is a software KVM that turns a Windows laptop into a low-latency display, keyboard, and mouse for a Mac mini or MacBook. Press one hotkey to switch between Windows and macOS—no hardware KVM box, capture card, or cloud relay required.
 
