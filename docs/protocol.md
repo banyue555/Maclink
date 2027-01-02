@@ -118,6 +118,8 @@ Host → Client：
 
 若 Client 的 `session_token` 仍有效，Host 在自己的 `hello` 里设 `paired: true`，双方直接进入 SDP，不再要配对码。
 
+若 Client 带了 `session_token` 但该 token 无效（Host 已重启、token 未知或已过期），Host 仍回 `hello` 且 `paired: false`，不因此关闭连接；Client 必须丢弃已保存的 `session_token`。自动重连时 Client 只凭 `session_token` 恢复会话，不得改用记住的 6 位配对码重新配对；此时应停止重连、回到 `Disconnected`，并提示用户输入 Host 当前显示的配对码。
+
 ### 4.3 `pair_request`
 
 Client → Host：

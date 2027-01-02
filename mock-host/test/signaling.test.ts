@@ -186,3 +186,108 @@ test("heartbeat reply, host probes and fatal timeout after silence", { timeout: 
   assert.equal(final.payload.fatal, true);
   await c.closed;
 });
+
+test("M3-01 transient drop resumes with session_token and no pairing code", async t => {
+  const { host, logs, connect } = await fixture(t);
+  const c = await connect();
+  c.send("hello", hello);
+  assert.equal((await c.read("hello")).paired, false);
+  c.send("pair_request", { ...client, code });
+  const ack = await c.read("pair_ack");
+  assert.equal(ack.ok, true);
+  await c.read("sdp_offer");
+  // Brief drop while the Host process stays alive.
+  host.disconnect();
+  await c.closed;
+
+  const resumed = await connect();
+  resumed.send("hello", { ...hello, session_token: ack.session_token });
+  assert.equal((await resumed.read("hello")).paired, true);
+  assert.equal((await resumed.read("sdp_offer")).type, "offer");
+  assert.ok(logs.includes("Session resumed with session_token"));
+  assert.ok(!logs.join("").includes(ack.session_token));
+  await resumed.close();
+});
+
+test("M3-01 Host restart rejects the old session_token and requires pairing again", async t => {
+  const logs: string[] = [];
+  const first = await startHost({ port: 0, hostId, code, mdns: false, log: line => logs.push(line) });
+  const port = first.port;
+  const url = "ws://127.0.0.1:" + port + "/maclink/v1/signal";
+  async function helloOn(token: string | null) {
+    const ws = new WebSocket(url);
+    await once(ws, "open");
+    const reply = once(ws, "message");
+    ws.send(JSON.stringify({ v: 1, type: "hello", id: randomUUID(), ts: Date.now(),
+      payload: { ...hello, session_token: token } }));
+    const [data] = await reply;
+    return { ws, payload: JSON.parse(data.toString()).payload };
+  }
+  const paired = await helloOn(null);
+  paired.ws.send(JSON.stringify({ v: 1, type: "pair_request", id: randomUUID(), ts: Date.now(),
+    payload: { ...client, code } }));
+  const [ackRaw] = await once(paired.ws, "message");
+  const ack = JSON.parse(ackRaw.toString()).payload;
+  assert.equal(ack.ok, true);
+  paired.ws.close();
+  await first.close();
+
+  // Same host_id and, as Mock Host allows, the same fixed test code: the old token must still be refused.
+  const second = await startHost({ port, hostId, code, mdns: false, log: line => logs.push(line) });
+  t.after(() => second.close());
+  const stale = await helloOn(ack.session_token);
+  assert.equal(stale.payload.paired, false);
+  assert.ok(logs.some(line => line.startsWith("Session token rejected")));
+  // Re-pairing with the current code issues a new token.
+  const ackReply = once(stale.ws, "message");
+  stale.ws.send(JSON.stringify({ v: 1, type: "pair_request", id: randomUUID(), ts: Date.now(),
+    payload: { ...client, code } }));
+  const fresh = JSON.parse((await ackReply)[0].toString()).payload;
+  assert.equal(fresh.ok, true);
+  assert.notEqual(fresh.session_token, ack.session_token);
+  stale.ws.close();
+  await once(stale.ws, "close");
+
+  const again = await helloOn(fresh.session_token);
+  assert.equal(again.payload.paired, true);
+  again.ws.close();
+  assert.ok(!logs.join("").includes(ack.session_token));
+});
+
+test("M3-01 unknown or expired session_token is rejected", async t => {
+  const logs: string[] = [];
+  const host = await startHost({ port: 0, hostId, code, mdns: false, sessionTtlMs: 300,
+    log: line => logs.push(line) });
+  t.after(() => host.close());
+  const url = "ws://127.0.0.1:" + host.port + "/maclink/v1/signal";
+  async function open() {
+    const ws = new WebSocket(url);
+    await once(ws, "open");
+    return ws;
+  }
+  async function helloReply(ws: WebSocket, token: string | null) {
+    const reply = once(ws, "message");
+    ws.send(JSON.stringify({ v: 1, type: "hello", id: randomUUID(), ts: Date.now(),
+      payload: { ...hello, session_token: token } }));
+    return JSON.parse((await reply)[0].toString()).payload;
+  }
+  const c = await open();
+  assert.equal((await helloReply(c, null)).paired, false);
+  c.send(JSON.stringify({ v: 1, type: "pair_request", id: randomUUID(), ts: Date.now(),
+    payload: { ...client, code } }));
+  const ack = JSON.parse((await once(c, "message"))[0].toString()).payload;
+  assert.equal(ack.ok, true);
+  c.close();
+  await once(c, "close");
+
+  const unknown = await open();
+  assert.equal((await helloReply(unknown, "not-a-real-session-token")).paired, false);
+  unknown.close();
+  await once(unknown, "close");
+
+  await new Promise(resolve => setTimeout(resolve, 400));
+  const expired = await open();
+  assert.equal((await helloReply(expired, ack.session_token)).paired, false);
+  expired.close();
+  assert.equal(logs.filter(line => line.startsWith("Session token rejected")).length, 2);
+});

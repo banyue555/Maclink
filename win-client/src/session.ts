@@ -26,6 +26,12 @@ import {
   type PairRequest,
   type SdpPayload,
 } from "./protocol";
+import {
+  REPAIR_REQUIRED_CODE,
+  REPAIR_REQUIRED_MESSAGE,
+  codeForAttempt,
+  decidePairing,
+} from "./reconnect";
 import { MessageWaiter, SignalingClient } from "./signaling";
 
 export interface SessionUi {
@@ -361,15 +367,28 @@ export class Session {
       this.guard(run);
 
       // --- pairing (skipped when the stored session token is still valid)
-      if (host.paired === true && saved && saved.host_id === host.host_id) {
+      const decision = decidePairing({
+        reconnecting,
+        hostPaired: host.paired === true,
+        savedHostId: saved?.host_id ?? null,
+        hostId: host.host_id,
+        hasCode: codeForAttempt(reconnecting, code) !== null,
+      });
+      if (decision.kind === "resume" && saved) {
         est.expectedFp = saved.dtls_fingerprint;
         this.ui.log("session token accepted, skipping pairing code");
       } else {
         if (saved) this.clearSession(addr.display); // token no longer valid (Host restarted?)
-        if (!code) {
+        if (decision.kind !== "pair" || !code) {
+          if (reconnecting) {
+            this.ui.log("Host rejected the stored session token; re-pairing required");
+            throw new ConnError(REPAIR_REQUIRED_CODE, REPAIR_REQUIRED_MESSAGE, false);
+          }
           throw new ConnError(
-            "repair_required",
-            "The Host no longer knows this client (it may have restarted). Enter the current 6-digit pairing code.",
+            REPAIR_REQUIRED_CODE,
+            saved
+              ? REPAIR_REQUIRED_MESSAGE
+              : "Enter the 6-digit pairing code shown on the Host.",
             false,
           );
         }
@@ -650,6 +669,8 @@ export class Session {
       return;
     }
     this.ui.setBanner(null);
+    // The session is established; drop the pairing code so nothing can replay it later.
+    if (this.target) this.target.code = null;
     this.ui.log(`connected to ${est.hostName || "Host"}`);
     est.timers.push(window.setInterval(() => this.sendPing(), 1000));
     this.sendPing();
@@ -691,7 +712,13 @@ export class Session {
         const left = Math.max(0, Math.round((this.info.reconnect_total_ms - (performance.now() - t0)) / 1000));
         this.ui.setBanner(`Connection lost. Reconnecting (attempt ${attempt + 1}, ${left} s left)...`);
         try {
-          const est = await this.establish(run, this.target.addr, this.target.code, true);
+          // M3-01: reconnect with the stored session_token only; never replay the pairing code.
+          const est = await this.establish(
+            run,
+            this.target.addr,
+            codeForAttempt(true, this.target.code),
+            true,
+          );
           this.guard(run);
           await this.enterConnected(est, true);
           return;

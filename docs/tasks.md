@@ -177,6 +177,13 @@
   - 交付物：会话有效时重连不再输入配对码
   - 验收：短暂断网后自动恢复；Host 重启后要求重新配对
 
+  - 进度记录（2027-01-02，北京时间）：`mock-host/` 与 `win-client/` 侧已实现并验证，`mac-host/` 尚未实现，因此保持未勾选。
+    - `mock-host/`：`session_token` 只保存在进程内存中，重启即全部失效；`hello` 带有效 token 时回 `paired: true` 并直接进入 SDP；token 未知、已过期或来自上一次运行时回 `paired: false` 并记录拒绝日志（日志不含 token）。新增可选 `sessionTtlMs` 仅供测试模拟过期。
+    - `win-client/`：修复自动重连会把用户先前输入的 6 位配对码再次发给 Host 的问题。现在重连只发送已保存的 `session_token`；Host 回 `paired: false`（Host 重启或 token 失效）时立即清除旧 token，不再重试，进入 `Disconnected`（同时释放键盘钩子、退出全屏），并提示「The Host no longer accepts this session (it may have restarted). Enter the current 6-digit pairing code shown on the Host to pair again.」。连接成功后不再保留配对码。
+    - 验证：`mock-host` 的 `npm.cmd run build` 通过，`npm.cmd test` 16/16 通过（新增 3 条：短暂断开后用 `session_token` 恢复且不发配对码；Host 重启后旧 token 被拒绝、用当前配对码可重新配对；未知或过期 token 被拒绝）。`win-client` 的 `pnpm.cmd typecheck`、`pnpm.cmd build` 通过，`cargo check` 0 warning，`cargo test` 65/65 通过；新增 `node --test test/reconnect.test.ts` 5/5 通过。
+    - 本机联调（AuroraX，信令层脚本 + 客户端判定函数）：Mock Host 保持运行时主动断开客户端，重连带 `session_token` 收到 `paired: true` 和 `sdp_offer`，未发送 `pair_request`；重启 Mock Host（同一端口、同一 `host_id`、同一测试码）后旧 token 收到 `paired: false`，客户端判定为需要重新配对并清除旧 token；随后用当前配对码重新配对成功，新 token 与旧 token 不同。未在 Tauri 窗口里做端到端点击验证。
+    - 剩余：`mac-host/`（Phase 2）实现同样的 `session_token` 校验后，再勾选 M3-01。
+
 - [ ] **M3-02** 开机自启
   - 模块/路径：`mac-host/`、`win-client/`
   - 前置阅读：`docs/prd.md` 第 5 节

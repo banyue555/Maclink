@@ -16,6 +16,8 @@ interface Options {
   fps?: number;
   mdns?: boolean;
   log?: (line: string) => void;
+  /** Test hook: session tokens expire this many ms after they were issued (default: valid until restart). */
+  sessionTtlMs?: number;
 }
 
 function send(ws: WebSocket, type: string, payload: object) {
@@ -36,7 +38,18 @@ export async function startHost(options: Options) {
   const certificate = await RTCDtlsTransport.generateCertificate();
   const fp = certificate.getFingerprints().find(fp => fp.algorithm === "sha-256")!;
   const fingerprint = fp.algorithm + " " + fp.value;
-  const sessions = new Map<string, string>();
+  // session_token store, keyed by client_id. Lives in memory only, so a restart invalidates every token.
+  const sessions = new Map<string, { token: string; issuedAt: number }>();
+  const sessionValid = (id: string, supplied: unknown) => {
+    if (typeof supplied !== "string" || !supplied) return false;
+    const entry = sessions.get(id);
+    if (!entry || entry.token !== supplied) return false;
+    if (options.sessionTtlMs !== undefined && Date.now() - entry.issuedAt >= options.sessionTtlMs) {
+      sessions.delete(id);
+      return false;
+    }
+    return true;
+  };
   const failures = new Map<string, { count: number; until: number }>();
   const server = new WebSocketServer({
     host: "0.0.0.0", port: options.port ?? defaultPort, path, maxPayload: 256 * 1024,
@@ -96,7 +109,7 @@ export async function startHost(options: Options) {
       }
       failures.delete(source);
       const token = randomBytes(32).toString("base64url");
-      sessions.set(id, token);
+      sessions.set(id, { token, issuedAt: Date.now() });
       reply("pair_ack", {
         ok: true, session_token: token, expires_at: 0, dtls_fingerprint: fingerprint, host_id: hostId,
       });
@@ -124,10 +137,15 @@ export async function startHost(options: Options) {
           }
           const id: string = p.client_id;
           clientId = id;
-          const paired = typeof p.session_token === "string" && sessions.get(id) === p.session_token;
+          const offered = typeof p.session_token === "string" && p.session_token.length > 0;
+          const paired = offered && sessionValid(id, p.session_token);
           reply("hello", { role: "host", proto: 1, host_id: hostId, host_name: hostName,
             app_version: "0.1.0", paired, codecs: ["H264"] });
-          if (paired) return signal();
+          if (paired) {
+            log("Session resumed with session_token");
+            return signal();
+          }
+          if (offered) log("Session token rejected (unknown, expired or from a previous Host run); pairing required");
           log("Pairing");
           return;
         }
