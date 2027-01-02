@@ -10,7 +10,7 @@ public enum MacLinkProtocol {
 }
 
 /// Outer signaling WebSocket text frame envelope (docs/protocol.md section 3).
-public struct SignalEnvelope<Payload: Codable & Equatable>: Codable, Equatable {
+public struct SignalEnvelope<Payload: Codable & Equatable & Sendable>: Codable, Equatable, Sendable {
     public let v: Int
     public let type: String
     public let id: String
@@ -32,7 +32,7 @@ public struct SignalEnvelope<Payload: Codable & Equatable>: Codable, Equatable {
     }
 }
 
-public struct DisplayInfo: Codable, Equatable {
+public struct DisplayInfo: Codable, Equatable, Sendable {
     public let width: Int
     public let height: Int
     public let scale: Double
@@ -54,7 +54,7 @@ public struct DisplayInfo: Codable, Equatable {
 }
 
 /// Client -> Host hello payload (docs/protocol.md section 4.2).
-public struct ClientHello: Codable, Equatable {
+public struct ClientHello: Codable, Equatable, Sendable {
     public let role: String
     public let proto: Int
     public let clientId: String
@@ -93,7 +93,7 @@ public struct ClientHello: Codable, Equatable {
 }
 
 /// Host -> Client hello payload (docs/protocol.md section 4.2).
-public struct HostHello: Codable, Equatable {
+public struct HostHello: Codable, Equatable, Sendable {
     public let role: String
     public let proto: Int
     public let hostId: String
@@ -132,7 +132,7 @@ public struct HostHello: Codable, Equatable {
 }
 
 /// Client -> Host pair_request payload (docs/protocol.md section 4.3).
-public struct PairRequest: Codable, Equatable {
+public struct PairRequest: Codable, Equatable, Sendable {
     public let code: String
     public let clientId: String
     public let clientName: String
@@ -150,7 +150,7 @@ public struct PairRequest: Codable, Equatable {
     }
 }
 
-public enum PairRejectReason: String, Codable, Equatable, CaseIterable {
+public enum PairRejectReason: String, Codable, Equatable, CaseIterable, Sendable {
     case badCode = "bad_code"
     case locked = "locked"
     case expired = "expired"
@@ -158,7 +158,7 @@ public enum PairRejectReason: String, Codable, Equatable, CaseIterable {
 }
 
 /// Host -> Client pair_ack payload (docs/protocol.md section 4.4).
-public struct PairAck: Codable, Equatable {
+public struct PairAck: Codable, Equatable, Sendable {
     public let ok: Bool
     public let sessionToken: String?
     public let expiresAt: Int64?
@@ -212,8 +212,49 @@ public struct PairAck: Codable, Equatable {
     }
 }
 
+/// SDP offer / answer payload (docs/protocol.md section 5).
+public struct SDPPayload: Codable, Equatable, Sendable {
+    public let type: String
+    public let sdp: String
+
+    public init(type: String, sdp: String) {
+        self.type = type
+        self.sdp = sdp
+    }
+}
+
+/// Trickled ICE candidate payload (docs/protocol.md section 5).
+/// An empty candidate string represents end-of-candidates.
+public struct ICECandidatePayload: Codable, Equatable, Sendable {
+    public let candidate: String
+    public let sdpMid: String?
+    public let sdpMLineIndex: Int?
+
+    public init(candidate: String, sdpMid: String? = nil, sdpMLineIndex: Int? = nil) {
+        self.candidate = candidate
+        self.sdpMid = sdpMid
+        self.sdpMLineIndex = sdpMLineIndex
+    }
+}
+
+/// Bidirectional signaling heartbeat payload (docs/protocol.md section 6).
+public struct HeartbeatPayload: Codable, Equatable, Sendable {
+    public let seq: Int
+    public let replyTo: Int?
+
+    public init(seq: Int, replyTo: Int?) {
+        self.seq = seq
+        self.replyTo = replyTo
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case seq
+        case replyTo = "reply_to"
+    }
+}
+
 /// Signaling error codes (docs/protocol.md section 7).
-public enum ErrorCode: String, Codable, Equatable, CaseIterable {
+public enum ErrorCode: String, Codable, Equatable, CaseIterable, Sendable {
     case unsupportedVersion = "unsupported_version"
     case unknownType = "unknown_type"
     case badCode = "bad_code"
@@ -226,16 +267,16 @@ public enum ErrorCode: String, Codable, Equatable, CaseIterable {
 
     public var isFatal: Bool {
         switch self {
-        case .unsupportedVersion, .unauthorized, .fingerprintMismatch, .timeout, .busy, .`internal`:
-            return true
         case .unknownType, .badCode, .pairLocked:
             return false
+        case .unsupportedVersion, .unauthorized, .fingerprintMismatch, .timeout, .busy, .`internal`:
+            return true
         }
     }
 }
 
-/// Signaling error payload (docs/protocol.md section 7).
-public struct ErrorPayload: Codable, Equatable {
+/// Error payload (docs/protocol.md section 7).
+public struct ErrorPayload: Codable, Equatable, Sendable {
     public let code: ErrorCode
     public let message: String
     public let fatal: Bool

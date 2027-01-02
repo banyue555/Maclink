@@ -17,7 +17,7 @@ public enum PairingCodeGenerator {
     }
 }
 
-public struct SessionRecord: Equatable {
+public struct SessionRecord: Equatable, Sendable {
     public let token: String
     public let clientId: String
     public let clientName: String
@@ -45,7 +45,7 @@ public struct SessionRecord: Equatable {
 }
 
 /// In-memory session token store; tokens do not persist across Host restarts.
-public final class SessionStore {
+public final class SessionStore: @unchecked Sendable {
     private let lock = NSLock()
     private var sessions: [String: SessionRecord] = [:]
 

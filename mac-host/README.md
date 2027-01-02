@@ -1,12 +1,12 @@
 # MacLink macOS Host (`mac-host/`)
 
-> 当前状态：**Phase 2 M2-01 / M2-02 骨架与虚拟屏指南草稿**（尚未在 macOS 真机上完成 ScreenCaptureKit / WebRTC / CGEvent 联调）。
+> 当前状态：**Phase 2 M2-01 / M2-02 骨架与协议核心模块已完成，macOS CI 持续验证通过**；ScreenCaptureKit 抓屏编码、WebRTC 媒体/DataChannel 传输、CGEvent 注入、NSPasteboard 轮询与防休眠仍待 macOS 14+ 真机环境联调。
 
 ## 1. 环境要求与编译测试（macOS 14+）
 
 - macOS 14.0（Sonoma）或更高版本
 - Swift 5.9+（Xcode 15+ 或 Command Line Tools）
-- 零第三方包依赖，可直接用 Swift Package Manager 编译和测试：
+- 零第三方包依赖（仅使用 `Foundation`、`CryptoKit`、`Darwin` 等系统框架），可直接用 Swift Package Manager 编译和测试：
 
 ```bash
 cd mac-host
@@ -20,7 +20,21 @@ swift run MacLinkHostCLI --print-once
 2. 生成本次启动专属的 6 位数字配对码（每次启动随机变化）；
 3. 打印信令监听地址（默认 `47820`，路径 `/maclink/v1/signal`）与 `proto = 1` 骨架提示。
 
-`MacLinkHostCore` 已包含与 `docs/protocol.md`（`proto = 1`）对齐的信令结构体（`SignalEnvelope`、`ClientHello`、`HostHello`、`PairRequest`、`PairAck`、`ErrorCode`、`ErrorPayload`）、6 位配对码生成器和内存态 `SessionStore`。
+### 已实现的 `MacLinkHostCore` 模块（对齐 `docs/protocol.md` `proto = 1`）
+
+- **`Protocol.swift`**：信令信封与消息结构（`SignalEnvelope`、`ClientHello`、`HostHello`、`PairRequest`、`PairAck`、`SDPPayload`、`ICECandidatePayload`、`HeartbeatPayload`、`ErrorCode`、`ErrorPayload`）。
+- **`PairingSession.swift`**：6 位数字随机配对码生成器（`PairingCodeGenerator`）与内存态会话令牌表（`SessionStore`，重启自动失效）。
+- **`InputCodec.swift`**：`input` DataChannel 小端序二进制编解码器（`key`、`mouse_move`、`mouse_button`、`scroll`，校验长度/版本/保留位/非有限浮点数，已与 `mock-host` 测试向量交叉对齐）。
+- **`ClipboardDedup.swift`**：基于 `CryptoKit.SHA256` 的文本与 PNG 剪贴板哈希校验及防循环去重器（支持 `A -> B -> A` 切换）。
+- **`SignalingHandler.swift`**：纯 Swift 6 `Sendable` 安全的 `proto = 1` 信令状态机（版本校验 `unsupported_version`、`session_token` 免重输重连与重启失效拒绝、6 位配对码校验与 5 次失败 60 秒锁定、`sdp_answer` / `ice_candidate` / `heartbeat` 处理）。
+- **`NetworkInfo.swift`**：本机局域网 IPv4 地址探测。
+
+### 尚未实现（需 macOS 14+ 真机硬件验证）
+
+- ScreenCaptureKit 60 fps 抓屏与 VideoToolbox H.264 实时硬编码（M2-03）
+- WebSocket 监听、mDNS 广播与 WebRTC PeerConnection 媒体/DataChannel（M2-04 真机部分）
+- CGEvent 键鼠注入与辅助功能/录屏权限引导（M2-05）
+- `NSPasteboard` 轮询与 `IOPMAssertionCreateWithName` 防休眠（M2-06 真机部分）
 
 ---
 

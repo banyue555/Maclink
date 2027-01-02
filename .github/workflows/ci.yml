@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  mock-host:
+    name: mock-host (Ubuntu)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mock-host
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mock-host/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build mock-host
+        run: npm run build
+
+      - name: Run mock-host tests
+        env:
+          MACLINK_BROWSER: chrome
+        run: npm test
+
+  win-client:
+    name: win-client (Windows)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: win-client
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: win-client/pnpm-lock.yaml
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: win-client/src-tauri
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck frontend
+        run: pnpm typecheck
+
+      - name: Build frontend
+        run: pnpm build
+
+      - name: Run reconnect unit tests
+        run: node --test test/reconnect.test.ts
+
+      - name: Cargo check
+        run: cargo check --manifest-path src-tauri/Cargo.toml
+
+      - name: Cargo test
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+  mac-host:
+    name: mac-host (macOS 15)
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: mac-host
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Swift version
+        run: swift --version
+
+      - name: Build mac-host
+        run: swift build
+
+      - name: Run mac-host unit tests
+        run: swift test
+
+      - name: Smoke run MacLinkHostCLI
+        run: swift run MacLinkHostCLI --print-once

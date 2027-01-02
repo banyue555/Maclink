@@ -164,6 +164,7 @@
   - 前置阅读：`docs/protocol.md` 全文
   - 交付物：与 Mock Host 相同的协议行为
   - 验收：Windows 客户端无需改协议即可连接真 Host；错误配对码被拒绝
+  - 进度记录（2027-01-02，北京时间）：已在 `mac-host/Sources/MacLinkHostCore/` 新增 `InputCodec.swift`（`input` 二进制小端序编解码器，与 `mock-host` 向量对齐）与 `SignalingHandler.swift`（`proto = 1` 信令状态机，覆盖版本校验、`session_token` 免重输重连、配对码与 5 次锁定、`sdp_answer`/`ice_candidate`/`heartbeat`），并补齐统一三端 GitHub Actions CI（`.github/workflows/ci.yml`：`mock-host` + `win-client` + `mac-host`）。因 WebSocket 监听、mDNS 与真实 WebRTC 尚未在 macOS 真机联调，保持未勾选。
 
 - [ ] **M2-05** CGEvent 注入与权限引导
   - 模块/路径：`mac-host/`
@@ -176,6 +177,7 @@
   - 前置阅读：`docs/prd.md` 第 3.5、7 节、`docs/protocol.md` 第 11 节
   - 交付物：`NSPasteboard.changeCount` 轮询；`IOPMAssertionCreateWithName` 防休眠
   - 验收：文本和 PNG 双向同步且无循环；Host 运行期间系统不自动休眠
+  - 进度记录（2027-01-02，北京时间）：已在 `mac-host/Sources/MacLinkHostCore/ClipboardDedup.swift` 实现基于 `CryptoKit.SHA256` 的文本与 PNG 剪贴板哈希校验及防循环去重器（支持 `A -> B -> A`）。因 `NSPasteboard` 轮询与 `IOPMAssertionCreateWithName` 尚未在真机验收，保持未勾选。
 
 ## Phase 3：性能与打磨
 
@@ -216,3 +218,4 @@
   - 前置阅读：`docs/prd.md` 第 2.3 节
   - 交付物：分别记录网线直连、热点、普通局域网的实测延迟
   - 验收：记录的是实测值，并注明测试条件；不得把设计目标写成实测结果
+
