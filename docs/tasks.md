@@ -144,12 +144,14 @@
   - 前置阅读：`docs/protocol.md` 第 2–4 节
   - 交付物：macOS 14+ Swift 程序，启动时输出 IP 和 6 位配对码
   - 验收：本机日志可见地址与配对码；配对码每次启动变化
+  - 进度记录（2027-01-02，北京时间）：已完成 `mac-host/` Swift Package 骨架（`Package.swift`、`MacLinkHostCore`、`MacLinkHostCLI`、`MacLinkHostCoreTests`）并接入 GitHub Actions 免费 macOS CI（`.github/workflows/mac-host-ci.yml`，`macos-15` 运行 `swift build`、`swift test` 与 `swift run MacLinkHostCLI --print-once`）。因尚未在真实 macOS 14+ 硬件上验证，保持未勾选。
 
 - [ ] **M2-02** 虚拟显示准备
   - 模块/路径：`mac-host/` 与运行说明
   - 前置阅读：`docs/prd.md` 第 3.6 节
   - 交付物：文档说明如何用 BetterDisplay 或 HDMI 欺骗器得到 2560×1600 16:10 主屏
   - 验收：Host 捕获的是 16:10 画面，而不是被锁在 1080p 16:9。`CGVirtualDisplay` 不作为本任务必做项
+  - 进度记录（2027-01-02，北京时间）：已在 `mac-host/README.md` 写完 BetterDisplay 软件虚拟屏与 HDMI 欺骗器配置 2560×1600 16:10 主屏的准备指南。因尚未在真实 Mac 上抓取 16:10 画面验收，保持未勾选。
 
 - [ ] **M2-03** 抓屏与硬编码
   - 模块/路径：`mac-host/`
@@ -195,6 +197,7 @@
   - 前置阅读：`docs/prd.md` 第 5 节
   - 交付物：可开关的开机自启
   - 验收：开启后重启进入桌面会话会自动启动；关闭后不会
+  - 进度记录（2027-01-02，北京时间）：`win-client/` 侧已完成可开关的 Windows 开机自启（通过 Win32 注册表 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `MacLink` 键值，提供 `get_autostart` / `set_autostart` Tauri 命令与界面勾选开关），并完成 NSIS 正式安装包构建（`win-client/src-tauri/target/release/bundle/nsis/MacLink_0.1.0_x64-setup.exe`，1,382,487 字节 / 1.32 MiB）。验证：`pnpm.cmd typecheck`、`pnpm.cmd build`、`node --test test/reconnect.test.ts`（5/5）、`cargo check`（0 warning）、`cargo test`（69/69，含 4 条新增自启单测）全部通过，且已确认本机 `HKCU\...\Run` 未残留 `MacLink` 键值。因尚未在真实重启后实测且 `mac-host/` 侧未实现，保持未勾选。
 
 - [ ] **M3-03** 码率自适应
   - 模块/路径：`mac-host/`
